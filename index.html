@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -88,7 +88,7 @@
             );
         };
 
-        const ADMIN_PASSWORD = "1234"; 
+        const ADMIN_PASSWORD = "2693"; 
 
         const App = () => {
             const [viewMode, setViewMode] = useState('STUDENT'); 
@@ -423,7 +423,7 @@
                             <Icon name="Lock" className="w-10 h-10 mx-auto mb-4 text-blue-600" />
                             <h2 className="text-xl font-bold mb-6">관리자 인증</h2>
                             <input 
-                                type="password" placeholder="비밀번호 (1234)" value={adminPasswordInput}
+                                type="password" placeholder="비밀번호 (2693)" value={adminPasswordInput}
                                 onChange={(e) => setAdminPasswordInput(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && (adminPasswordInput === ADMIN_PASSWORD ? setViewMode('ADMIN_DASHBOARD') : alert('비밀번호 오류'))}
                                 className="w-full p-3 border rounded-xl mb-4 text-center focus:ring-2 focus:ring-blue-500 outline-none"
@@ -584,7 +584,7 @@
                     )}
 
                     <div className="mt-8 text-center text-slate-400 font-medium text-sm animate-fade-in-up">
-                        <p>© 2026 칠성고등학교 [선생님 성함]. All rights reserved.</p>
+                        <p>© 2026 칠성고등학교 보건교사 서영숙. All rights reserved.</p>
                         <p className="text-xs mt-1">본 시스템은 칠성고등학교 학생들의 건강 관리를 위해 창작되었습니다.</p>
                     </div>
 
