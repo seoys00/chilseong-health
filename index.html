@@ -43,7 +43,6 @@
 <body class="bg-slate-100">
     <div id="root"></div>
 
-    <!-- Firebase SDK 로드 -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -52,7 +51,6 @@
         window.FirebaseOps = { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, getFirestore, collection, doc, setDoc, addDoc, onSnapshot, query, deleteDoc, serverTimestamp };
     </script>
 
-    <!-- React 앱 로직 -->
     <script type="text/babel">
         const { useState, useEffect, useMemo } = React;
 
@@ -102,6 +100,7 @@
             const [studentInfo, setStudentInfo] = useState({ school: '칠성고등학교', grade: '', classNum: '', number: '', name: '' });
             const [selectedSymptoms, setSelectedSymptoms] = useState([]);
             const [result, setResult] = useState(null);
+            const [isAgreed, setIsAgreed] = useState(false);
 
             const [filterDate, setFilterDate] = useState(''); 
             const [filterGrade, setFilterGrade] = useState('');
@@ -121,7 +120,7 @@
                 { id: 'none', label: '특별한 증상 없어요', icon: '😊', isCritical: false },
             ];
 
-            // 1. Firebase Init (Vercel 배포 시 실제 DB 연결)
+            // 1. Firebase Init
             useEffect(() => {
                 const init = async () => {
                     if (!window.FirebaseOps) return;
@@ -131,10 +130,9 @@
                         let firebaseConfig = null;
                         
                         if (typeof __firebase_config !== 'undefined') {
-                            // 테스트 환경 (Canvas)
                             firebaseConfig = JSON.parse(__firebase_config);
                         } else {
-                            // 🔴 선생님의 실제 Firebase 프로젝트 설정을 이곳에 붙여넣어 주세요! 🔴
+                            // 🔴 선생님의 실제 Firebase 프로젝트 설정
                             firebaseConfig = {
                                 apiKey: "AIzaSyCvW1u7wS4BkvOkngtMvcFFDDHNY5nanks",
                                 authDomain: "db0313.firebaseapp.com",
@@ -142,13 +140,12 @@
                                 storageBucket: "db0313.firebasestorage.app",
                                 messagingSenderId: "568795489592",
                                 appId: "1:568795489592:web:584454485f6262f0538dcd",
-                                measurementId: "G-Y25H9RCML1"     
-                             };
-                            // -------------------------------------------------------------
+                                measurementId: "G-Y25H9RCML1"    
+                            };
                         }
 
                         if (!firebaseConfig || firebaseConfig.apiKey === "여기에_선생님의_API_KEY_입력") {
-                            console.warn("데이터베이스가 아직 연결되지 않았습니다. Firebase Config를 확인해주세요.");
+                            console.warn("데이터베이스가 아직 연결되지 않았습니다.");
                             setIsLoading(false);
                             return; 
                         }
@@ -184,7 +181,6 @@
             useEffect(() => {
                 if (!user || !db) return;
                 const { collection, onSnapshot } = window.FirebaseOps;
-                // Vercel 배포 시 고유한 앱 ID 사용 (컬렉션 이름 역할)
                 const appId = typeof __app_id !== 'undefined' ? __app_id : 'chilsung-health-app';
                 
                 const q = collection(db, 'artifacts', appId, 'public', 'data', 'submissions');
@@ -264,6 +260,10 @@
             };
 
             const submitCheck = async () => {
+                if (!isAgreed) {
+                    alert('개인정보 수집 및 이용에 동의해주세요.'); 
+                    return;
+                }
                 if (!studentInfo.name || !studentInfo.grade || !studentInfo.classNum || !studentInfo.number) {
                     alert('학생 정보를 모두 입력해주세요.'); return;
                 }
@@ -286,7 +286,7 @@
                 } else {
                     finalResult = {
                         status: 'WARNING', title: '주의 (등교 가능)',
-                        message: '경미한 증상이 있습니다. 마스크를 착용하고 상태를 지켜봐주세요.',
+                        message: '경미한 증상이 있습니다. 마스크를 착용하고 등교하여 건강상태를 지켜 봐 주세요\n\n등교 후, 증상이 심해지면 보건실을 방문하여 보건선생님의 지도를 받으세요(투약 또는 병원방문)',
                         color: 'bg-yellow-100 text-yellow-800 border-yellow-300', icon: 'UserCheck'
                     };
                 }
@@ -308,7 +308,7 @@
                         });
                     } catch (e) { console.error(e); }
                 } else {
-                    alert("⚠️ 아직 Firebase(데이터베이스) 연결이 완료되지 않았습니다.\n소스 코드의 100번째 줄 부근에 Firebase Config 키값을 먼저 입력한 후 깃허브에 반영해 주세요.");
+                    alert("⚠️ 아직 Firebase 연결이 완료되지 않았습니다.");
                 }
             };
 
@@ -330,9 +330,7 @@
                 <div className="min-h-screen bg-slate-100 p-4 md:p-8 flex flex-col items-center">
                     <div className="w-full max-w-5xl flex justify-end mb-4">
                         {viewMode === 'STUDENT' ? (
-                            <button onClick={() => setViewMode('ADMIN_LOGIN')} className="p-2 bg-white rounded-full shadow hover:bg-gray-50 text-gray-400">
-                                <Icon name="Lock" className="w-5 h-5" />
-                            </button>
+                            <div className="h-9"></div>
                         ) : (
                             <button onClick={() => setViewMode('STUDENT')} className="px-4 py-2 bg-white rounded-full shadow text-sm font-bold text-gray-600 flex items-center gap-1">
                                 <Icon name="ChevronLeft" className="w-4 h-4" /> 학생 화면으로
@@ -342,77 +340,95 @@
 
                     {/* ================= STUDENT MODE ================= */}
                     {viewMode === 'STUDENT' && (
-                        <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden animate-fade-in-up">
-                            <div className="bg-blue-600 p-8 text-center text-white">
-                                <Icon name="Activity" className="w-12 h-12 mx-auto mb-4" />
-                                <h1 className="text-2xl font-bold tracking-tight">Daily Health Status Check-In</h1>
-                                <p className="text-blue-50 mt-1 font-bold text-lg">데일리 건강상태 체크인</p>
-                                <p className="text-blue-200 mt-2 text-xs">{currentTime.toLocaleDateString()} {currentTime.toLocaleTimeString()}</p>
-                            </div>
+                        <div className="w-full max-w-md flex flex-col items-center animate-fade-in-up">
+                            <div className="w-full bg-white rounded-3xl shadow-2xl overflow-hidden">
+                                <div className="bg-blue-600 p-8 text-center text-white">
+                                    <Icon name="Activity" className="w-12 h-12 mx-auto mb-4" />
+                                    <h1 className="text-2xl font-bold tracking-tight">Daily Health Status Check-In</h1>
+                                    <p className="text-blue-50 mt-1 font-bold text-lg">데일리 건강상태 체크인</p>
+                                    <p className="text-blue-200 mt-2 text-xs">{currentTime.toLocaleDateString()} {currentTime.toLocaleTimeString()}</p>
+                                </div>
 
-                            <div className="p-6">
-                                {!result ? (
-                                    <>
-                                        <div className="space-y-4 mb-8">
-                                            <input type="text" value="칠성고등학교" readOnly className="w-full p-3 border rounded-xl text-center bg-gray-100 text-gray-600 font-bold outline-none cursor-default select-none" />
-                                            <div className="grid grid-cols-3 gap-2">
-                                                <input type="number" name="grade" placeholder="학년" value={studentInfo.grade} onChange={handleInfoChange} className="p-3 border rounded-xl text-center focus:ring-2 focus:ring-blue-500 outline-none" />
-                                                <input type="number" name="classNum" placeholder="반" value={studentInfo.classNum} onChange={handleInfoChange} className="p-3 border rounded-xl text-center focus:ring-2 focus:ring-blue-500 outline-none" />
-                                                <input type="number" name="number" placeholder="번호" value={studentInfo.number} onChange={handleInfoChange} className="p-3 border rounded-xl text-center focus:ring-2 focus:ring-blue-500 outline-none" />
+                                <div className="p-6">
+                                    {!result ? (
+                                        <>
+                                            <div className="space-y-4 mb-8">
+                                                <input type="text" value="칠성고등학교" readOnly className="w-full p-3 border rounded-xl text-center bg-gray-100 text-gray-600 font-bold outline-none cursor-default select-none" />
+                                                <div className="grid grid-cols-5 gap-2">
+                                                    <input type="number" name="grade" placeholder="학년" value={studentInfo.grade} onChange={handleInfoChange} className="px-2 py-3 border rounded-xl text-center focus:ring-2 focus:ring-blue-500 outline-none" />
+                                                    <input type="number" name="classNum" placeholder="반" value={studentInfo.classNum} onChange={handleInfoChange} className="px-2 py-3 border rounded-xl text-center focus:ring-2 focus:ring-blue-500 outline-none" />
+                                                    <input type="number" name="number" placeholder="번호" value={studentInfo.number} onChange={handleInfoChange} className="px-2 py-3 border rounded-xl text-center focus:ring-2 focus:ring-blue-500 outline-none" />
+                                                    <input type="text" name="name" placeholder="이름" value={studentInfo.name} onChange={handleInfoChange} className="col-span-2 px-2 py-3 border rounded-xl text-center focus:ring-2 focus:ring-blue-500 outline-none" />
+                                                </div>
                                             </div>
-                                            <input type="text" name="name" placeholder="학생 이름" value={studentInfo.name} onChange={handleInfoChange} className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
-                                        </div>
 
-                                        <h3 className="font-bold text-gray-700 mb-3 flex items-center gap-2">
-                                            <Icon name="AlertCircle" className="w-4 h-4" /> 현재 증상을 선택하세요
-                                        </h3>
-                                        <div className="grid grid-cols-2 gap-3 mb-8">
-                                            {symptomsList.map(s => (
-                                                <button 
-                                                    key={s.id} onClick={() => toggleSymptom(s.id)}
-                                                    className={`p-4 rounded-2xl border-2 flex items-center justify-center transition-all ${
-                                                        selectedSymptoms.includes(s.id) ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-100 hover:bg-gray-50 text-gray-600'
-                                                    } ${s.id === 'none' ? 'col-span-2 flex-row gap-3 py-5' : 'flex-col gap-2'}`}
-                                                >
-                                                    <span className="text-2xl">{s.icon}</span>
-                                                    <span className="text-sm font-bold">{s.label}</span>
-                                                </button>
-                                            ))}
-                                        </div>
+                                            <h3 className="font-bold text-gray-700 mb-3 flex items-center gap-2">
+                                                <Icon name="AlertCircle" className="w-4 h-4" /> 현재 증상을 선택하세요
+                                            </h3>
+                                            <div className="grid grid-cols-2 gap-3 mb-8">
+                                                {symptomsList.map(s => (
+                                                    <button 
+                                                        key={s.id} onClick={() => toggleSymptom(s.id)}
+                                                        className={`p-4 rounded-2xl border-2 flex items-center justify-center transition-all ${
+                                                            selectedSymptoms.includes(s.id) ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-100 hover:bg-gray-50 text-gray-600'
+                                                        } ${s.id === 'none' ? 'col-span-2 flex-row gap-3 py-5' : 'flex-col gap-2'}`}
+                                                    >
+                                                        <span className="text-2xl">{s.icon}</span>
+                                                        <span className="text-sm font-bold">{s.label}</span>
+                                                    </button>
+                                                ))}
+                                            </div>
 
-                                        <button onClick={submitCheck} className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold text-lg shadow-lg hover:bg-blue-700 transition-colors">
-                                            자가진단 완료하기
-                                        </button>
-                                    </>
-                                ) : (
-                                    <div className="text-center animate-fade-in-up">
-                                        <div className={`p-6 rounded-3xl border-2 mb-6 ${result.color}`}>
-                                            <Icon name={result.icon} className="w-16 h-16 mx-auto mb-4" />
-                                            <h2 className="text-2xl font-black mb-2">{result.title}</h2>
-                                            <p className="font-medium leading-relaxed mb-4">{result.message}</p>
-                                            
-                                            {result.showInstructions && (
-                                                <div className="mt-4 pt-4 border-t border-red-200 text-left space-y-2 bg-white/50 p-4 rounded-xl">
-                                                    <p className="text-sm font-bold flex items-center gap-1 text-red-900">* 안내 사항</p>
-                                                    <div className="text-xs space-y-2 text-red-800 leading-relaxed font-semibold">
-                                                        <p>1. 병원 진료 후 병원 발급 <span className="underline text-red-900 font-bold">"진료확인서"</span>를 담임선생님께 제출하세요.</p>
-                                                        <p>2. 진료결과 <span className="underline text-red-900 font-bold">'법정감염병'</span>일 경우 <span className="font-bold">'출석인정 등교중지'</span> 처리됩니다.</p>
+                                            <div className="mb-6 flex items-start gap-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                                                <input 
+                                                    type="checkbox" 
+                                                    id="privacyAgree" 
+                                                    checked={isAgreed} 
+                                                    onChange={(e) => setIsAgreed(e.target.checked)}
+                                                    className="mt-1 w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
+                                                />
+                                                <label htmlFor="privacyAgree" className="text-xs text-gray-600 leading-relaxed cursor-pointer select-none">
+                                                    <span className="font-bold text-gray-800 text-sm">[필수] 개인정보 수집 및 이용 동의</span><br/>
+                                                    수집목적: 학생 건강 상태 파악 및 감염병 예방 관리<br/>
+                                                    수집항목: 학년, 반, 번호, 이름, 건강상태<br/>
+                                                    보유기간: <span className="font-bold text-red-600">해당 학년도 종료 시 지체 없이 파기</span>
+                                                </label>
+                                            </div>
+
+                                            <button onClick={submitCheck} className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold text-lg shadow-lg hover:bg-blue-700 transition-colors">
+                                                자가진단 완료하기
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <div className="text-center animate-fade-in-up">
+                                            <div className={`p-6 rounded-3xl border-2 mb-6 ${result.color}`}>
+                                                <Icon name={result.icon} className="w-16 h-16 mx-auto mb-4" />
+                                                <h2 className="text-2xl font-black mb-2">{result.title}</h2>
+                                                <p className="font-medium leading-relaxed mb-4 whitespace-pre-line">{result.message}</p>
+                                                
+                                                {result.showInstructions && (
+                                                    <div className="mt-4 pt-4 border-t border-red-200 text-left space-y-2 bg-white/50 p-4 rounded-xl">
+                                                        <p className="text-sm font-bold flex items-center gap-1 text-red-900">* 안내 사항</p>
+                                                        <div className="text-xs space-y-2 text-red-800 leading-relaxed font-semibold">
+                                                            <p>1. 병원 진료 후 병원 발급 <span className="underline text-red-900 font-bold">"진료확인서"</span>를 담임선생님께 제출하세요.</p>
+                                                            <p>2. 진료결과 <span className="underline text-red-900 font-bold">'법정감염병'</span>일 경우 <span className="font-bold">'출석인정 등교중지'</span> 처리됩니다.</p>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            )}
+                                                )}
 
-                                            {result.showImmunityTips && (
-                                                <div className="mt-4 pt-4 border-t border-green-200 text-left space-y-1 bg-white/50 p-4 rounded-xl">
-                                                    <p className="text-sm font-bold text-green-900">* 면역력 유지, 증진하는 방법</p>
-                                                    <p className="text-xs text-green-800 font-semibold leading-relaxed">(규칙적인 식사, 적당한 운동, 6시간 이상 수면 등)</p>
-                                                </div>
-                                            )}
+                                                {result.showImmunityTips && (
+                                                    <div className="mt-4 pt-4 border-t border-green-200 text-left space-y-1 bg-white/50 p-4 rounded-xl">
+                                                        <p className="text-sm font-bold text-green-900">* 면역력 유지, 증진하는 방법</p>
+                                                        <p className="text-xs text-green-800 font-semibold leading-relaxed">(규칙적인 식사, 적당한 운동, 6시간 이상 수면 등)</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <button onClick={() => {setResult(null); setSelectedSymptoms([]); setIsAgreed(false);}} className="text-gray-400 font-bold hover:underline">
+                                                다시 입력하기
+                                            </button>
                                         </div>
-                                        <button onClick={() => {setResult(null); setSelectedSymptoms([]);}} className="text-gray-400 font-bold hover:underline">
-                                            다시 입력하기
-                                        </button>
-                                    </div>
-                                )}
+                                    )}
+                                </div>
                             </div>
                         </div>
                     )}
@@ -423,7 +439,7 @@
                             <Icon name="Lock" className="w-10 h-10 mx-auto mb-4 text-blue-600" />
                             <h2 className="text-xl font-bold mb-6">관리자 인증</h2>
                             <input 
-                                type="password" placeholder="비밀번호 (2693)" value={adminPasswordInput}
+                                type="password" placeholder="관리자 비밀번호" value={adminPasswordInput}
                                 onChange={(e) => setAdminPasswordInput(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && (adminPasswordInput === ADMIN_PASSWORD ? setViewMode('ADMIN_DASHBOARD') : alert('비밀번호 오류'))}
                                 className="w-full p-3 border rounded-xl mb-4 text-center focus:ring-2 focus:ring-blue-500 outline-none"
@@ -584,7 +600,7 @@
                     )}
 
                     <div className="mt-8 text-center text-slate-400 font-medium text-sm animate-fade-in-up">
-                        <p>© 2026 칠성고등학교 보건교사 서영숙. All rights reserved.</p>
+                        <p onClick={() => setViewMode('ADMIN_LOGIN')} className="cursor-pointer select-none">© 2026 칠성고등학교 보건교사 서영숙. All rights reserved.</p>
                         <p className="text-xs mt-1">본 시스템은 칠성고등학교 학생들의 건강 관리를 위해 창작되었습니다.</p>
                     </div>
 
